@@ -27,7 +27,9 @@ class PageMappingTests(unittest.TestCase):
     def setUp(self) -> None:
         self.db = sqlite3.connect(":memory:")
         converter.create_sqlite_schema(self.db)
-        self.db.execute("INSERT INTO surahs VALUES (1,1,'a','a','a','Meccan',NULL,NULL)")
+        self.db.execute(
+            "INSERT INTO surahs VALUES (1,1,'a','a','a','Meccan',NULL,NULL)"
+        )
 
     def tearDown(self) -> None:
         self.db.close()
@@ -36,9 +38,7 @@ class PageMappingTests(unittest.TestCase):
         rows = []
         for ayah_id in range(1, 6237):
             page = page_for_id or min(604, (ayah_id - 1) * 604 // 6236 + 1)
-            rows.append(
-                (ayah_id, ayah_id, "t", ayah_id, page, 1, 1, 1, 0, None, None)
-            )
+            rows.append((ayah_id, ayah_id, "t", ayah_id, page, 1, 1, 1, 0, None, None))
         self.db.executemany("INSERT INTO ayahs VALUES (?,?,?,?,?,?,?,?,?,?,?)", rows)
 
     def test_derives_and_validates_the_complete_mapping(self) -> None:

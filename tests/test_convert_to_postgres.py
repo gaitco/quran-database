@@ -123,7 +123,9 @@ class ConversionSafetyTests(unittest.TestCase):
         converter.create_postgres_schema(database)
 
         schema_sql = database.cursor.return_value.execute.call_args.args[0]
-        self.assertIn("rub_id INTEGER NOT NULL CHECK(rub_id BETWEEN 1 AND 240)", schema_sql)
+        self.assertIn(
+            "rub_id INTEGER NOT NULL CHECK(rub_id BETWEEN 1 AND 240)", schema_sql
+        )
         self.assertNotIn("hizb_id", schema_sql)
 
     def test_insert_failure_rolls_back_and_closes_connection(self) -> None:

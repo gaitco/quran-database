@@ -77,7 +77,10 @@ def ddl_from_dump() -> str:
             if line.startswith("INSERT INTO"):
                 skipping = not line.endswith(";")
                 continue
-            if line.startswith(("--", "/*", "SET ", "START ", "COMMIT")) or not line.strip():
+            if (
+                line.startswith(("--", "/*", "SET ", "START ", "COMMIT"))
+                or not line.strip()
+            ):
                 continue
             lines.append(line)
 
@@ -92,10 +95,16 @@ def write(relative: str, source: str, body: str) -> None:
 
 
 def main() -> None:
-    write("sqlite/schema.sql", "convert_to_sqlite.py",
-          ddl_from_converter(ROOT / "convert_to_sqlite.py"))
-    write("postgres/schema.sql", "convert_to_postgres.py",
-          ddl_from_converter(ROOT / "convert_to_postgres.py"))
+    write(
+        "sqlite/schema.sql",
+        "convert_to_sqlite.py",
+        ddl_from_converter(ROOT / "convert_to_sqlite.py"),
+    )
+    write(
+        "postgres/schema.sql",
+        "convert_to_postgres.py",
+        ddl_from_converter(ROOT / "convert_to_postgres.py"),
+    )
     write(
         "mysql/schema.sql",
         "data/quran.sql.zip",

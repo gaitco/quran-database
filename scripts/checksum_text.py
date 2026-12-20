@@ -45,7 +45,9 @@ def digest(text: str) -> str:
 
 def read_verses(db_path: Path) -> dict[str, str]:
     if not db_path.exists():
-        sys.exit(f"{db_path} not found — run `just extract && just sqlite`, or `gunzip -k quran.db.gz`")
+        sys.exit(
+            f"{db_path} not found — run `just extract && just sqlite`, or `gunzip -k quran.db.gz`"
+        )
     # closing(), not `with sqlite3.connect(...)`: the connection context
     # manager commits the transaction but leaves the handle open.
     with closing(sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)) as db:
@@ -89,12 +91,21 @@ def verify(manifest: dict, verses: dict[str, str]) -> int:
     expected = manifest["verses"]
     missing = sorted(set(expected) - set(verses))
     extra = sorted(set(verses) - set(expected))
-    changed = [k for k in expected.keys() & verses.keys() if digest(verses[k]) != expected[k]]
+    changed = [
+        k for k in expected.keys() & verses.keys() if digest(verses[k]) != expected[k]
+    ]
 
-    for label, keys in (("missing", missing), ("unexpected", extra), ("changed", changed)):
+    for label, keys in (
+        ("missing", missing),
+        ("unexpected", extra),
+        ("changed", changed),
+    ):
         if keys:
-            print(f"{len(keys)} {label} verse(s): {', '.join(keys[:10])}"
-                  f"{' ...' if len(keys) > 10 else ''}", file=sys.stderr)
+            print(
+                f"{len(keys)} {label} verse(s): {', '.join(keys[:10])}"
+                f"{' ...' if len(keys) > 10 else ''}",
+                file=sys.stderr,
+            )
 
     if missing or extra or changed:
         return 1
@@ -104,25 +115,35 @@ def verify(manifest: dict, verses: dict[str, str]) -> int:
         print(f"root hash mismatch: {root} != {manifest['quran']}", file=sys.stderr)
         return 1
 
-    print(f"OK — {len(verses)} verses match {manifest['meta']['source']}, root {root[:16]}...")
+    print(
+        f"OK — {len(verses)} verses match {manifest['meta']['source']}, root {root[:16]}..."
+    )
     return 0
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--generate", action="store_true", help="rebuild the manifest instead of verifying")
+    parser.add_argument(
+        "--generate",
+        action="store_true",
+        help="rebuild the manifest instead of verifying",
+    )
     parser.add_argument("--db", type=Path, default=DEFAULT_DB)
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     args = parser.parse_args()
 
     verses = read_verses(args.db)
     if len(verses) != EXPECTED_VERSES:
-        print(f"expected {EXPECTED_VERSES} verses, found {len(verses)}", file=sys.stderr)
+        print(
+            f"expected {EXPECTED_VERSES} verses, found {len(verses)}", file=sys.stderr
+        )
         return 1
 
     if args.generate:
         args.manifest.parent.mkdir(parents=True, exist_ok=True)
-        args.manifest.write_text(json.dumps(build(verses), ensure_ascii=False, indent=1) + "\n")
+        args.manifest.write_text(
+            json.dumps(build(verses), ensure_ascii=False, indent=1) + "\n"
+        )
         print(f"wrote {args.manifest} ({len(verses)} verses)")
         return 0
 

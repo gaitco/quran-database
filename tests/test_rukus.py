@@ -6,7 +6,6 @@ from pathlib import Path
 
 from tests import load_script
 
-
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "rukus.json"
 
@@ -22,27 +21,21 @@ class RukuDataTests(unittest.TestCase):
     def test_metadata_identifies_the_source_convention(self) -> None:
         meta = self.payload["meta"]
         self.assertEqual(meta["format_version"], "1.0")
-        self.assertEqual(
-            meta["convention"], "Quran Foundation global Ruku numbering"
-        )
+        self.assertEqual(meta["convention"], "Quran Foundation global Ruku numbering")
         self.assertRegex(meta["retrieved"], r"^\d{4}-\d{2}-\d{2}$")
         self.assertEqual(meta["ruku_count"], 558)
         self.assertEqual(meta["ayah_count"], 6236)
 
     def test_boundaries_cover_every_ayah_once(self) -> None:
-        self.assertEqual(
-            [ruku["number"] for ruku in self.rukus], list(range(1, 559))
-        )
+        self.assertEqual([ruku["number"] for ruku in self.rukus], list(range(1, 559)))
         self.assertEqual(self.rukus[0]["start_ayah_id"], 1)
         self.assertEqual(self.rukus[0]["start_ayah"], "1:1")
         self.assertEqual(self.rukus[-1]["end_ayah_id"], 6236)
         self.assertEqual(self.rukus[-1]["end_ayah"], "114:6")
         self.assertEqual(sum(ruku["ayah_count"] for ruku in self.rukus), 6236)
 
-        for previous, current in zip(self.rukus, self.rukus[1:]):
-            self.assertEqual(
-                current["start_ayah_id"], previous["end_ayah_id"] + 1
-            )
+        for previous, current in zip(self.rukus, self.rukus[1:], strict=False):
+            self.assertEqual(current["start_ayah_id"], previous["end_ayah_id"] + 1)
 
         for ruku in self.rukus:
             self.assertEqual(
@@ -52,9 +45,12 @@ class RukuDataTests(unittest.TestCase):
     def test_validation_rejects_a_shifted_interior_key(self) -> None:
         verses = [
             {"id": i, "verse_key": key, "ruku_number": 1}
-            for i, key in enumerate(exporter.json.loads(
-                exporter.MANIFEST.read_text(encoding="utf-8")
-            )["verses"], start=1)
+            for i, key in enumerate(
+                exporter.json.loads(exporter.MANIFEST.read_text(encoding="utf-8"))[
+                    "verses"
+                ],
+                start=1,
+            )
         ]
         exporter.validate_verses(verses)
         verses[99]["verse_key"] = "999:99"

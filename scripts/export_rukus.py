@@ -10,7 +10,6 @@ from datetime import date, datetime
 from itertools import groupby
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SOURCE = ROOT / "output" / "quran-foundation-verses-by-page.json"
 DEFAULT_OUTPUT = ROOT / "data" / "rukus.json"
@@ -26,7 +25,7 @@ def fetch_verses(source: Path) -> None:
     verses = []
     for page in range(1, PAGE_COUNT + 1):
         url = SOURCE_ENDPOINT.format(page=page) + "?per_page=50"
-        with urllib.request.urlopen(url, timeout=30) as response:
+        with urllib.request.urlopen(url, timeout=30) as response:  # noqa: S310
             verses.extend(json.load(response)["verses"])
     source.parent.mkdir(parents=True, exist_ok=True)
     source.write_text(
@@ -39,9 +38,7 @@ def validate_verses(verses: list[dict]) -> None:
         raise ValueError(
             f"Expected {EXPECTED_AYAH_COUNT:,} ayahs, found {len(verses):,}"
         )
-    if [verse.get("id") for verse in verses] != list(
-        range(1, EXPECTED_AYAH_COUNT + 1)
-    ):
+    if [verse.get("id") for verse in verses] != list(range(1, EXPECTED_AYAH_COUNT + 1)):
         raise ValueError("Ayah IDs are not continuous and ordered")
 
     required = {"id", "verse_key", "ruku_number"}
@@ -54,11 +51,10 @@ def validate_verses(verses: list[dict]) -> None:
     # The manifest lists every verse key in global ayah order.
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     expected_keys = list(manifest["verses"])
-    for verse, expected in zip(verses, expected_keys):
+    for verse, expected in zip(verses, expected_keys, strict=True):
         if verse["verse_key"] != expected:
             raise ValueError(
-                f"Ayah {verse['id']} has key {verse['verse_key']}, "
-                f"expected {expected}"
+                f"Ayah {verse['id']} has key {verse['verse_key']}, expected {expected}"
             )
 
 
@@ -86,9 +82,7 @@ def export_rukus(source: Path, output: Path, retrieved: date | None = None) -> d
     validate_verses(verses)
     rukus = build_rukus(verses)
 
-    if [ruku["number"] for ruku in rukus] != list(
-        range(1, EXPECTED_RUKU_COUNT + 1)
-    ):
+    if [ruku["number"] for ruku in rukus] != list(range(1, EXPECTED_RUKU_COUNT + 1)):
         raise ValueError(f"Expected {EXPECTED_RUKU_COUNT} continuous Ruku numbers")
 
     if retrieved is None:
