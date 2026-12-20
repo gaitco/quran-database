@@ -1,0 +1,65 @@
+name: PR Title
+
+on:
+  pull_request:
+    types:
+      - opened
+      - edited
+      - reopened
+      - synchronize
+
+permissions: {}
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-title:
+    name: Conventional PR title
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Validate pull request title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import sys
+
+          TYPES = (
+              "feat",
+              "fix",
+              "docs",
+              "test",
+              "refactor",
+              "perf",
+              "style",
+              "build",
+              "ci",
+              "chore",
+              "revert",
+          )
+          PATTERN = re.compile(
+              rf"^({'|'.join(TYPES)})(\([a-z0-9][a-z0-9._/-]*\))?!?: \S.*$"
+          )
+
+          title = os.environ["PR_TITLE"].strip()
+          if not PATTERN.match(title):
+              print(f"Invalid pull request title: {title!r}", file=sys.stderr)
+              print(
+                  "Expected Conventional Commit format: <type>[optional (scope)][!]: <description>",
+                  file=sys.stderr,
+              )
+              print(f"Allowed types: {', '.join(TYPES)}", file=sys.stderr)
+              print(
+                  "Examples: 'fix: derive juz ranges from ayahs', "
+                  "'feat!: rename ayahs.hizb_id to ayahs.rub_id'",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          print(f"OK — valid Conventional Commit PR title: {title}")
+          PY

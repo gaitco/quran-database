@@ -114,13 +114,39 @@ static or partial check is an end-to-end verification.
 
 ## Commit and open a pull request
 
-Use a concise, imperative commit subject. Conventional Commit prefixes are
-preferred, for example:
+Pull request titles **must** follow the
+[Conventional Commits](https://www.conventionalcommits.org/) format and are
+enforced by CI:
+
+```text
+<type>[optional (scope)][!]: <concise imperative description>
+```
+
+Accepted types:
+
+- `feat` — new feature, table, or dataset capability
+- `fix` — bug fix or sourced data correction
+- `docs` — documentation changes
+- `test` — adding or updating tests
+- `refactor` — code restructuring without behavior change
+- `perf` — performance improvements
+- `style` — formatting or lint-only changes
+- `build` — build, packaging, or Docker changes
+- `ci` — CI workflow or hook configuration changes
+- `chore` — maintenance tasks
+- `revert` — reverting a previous change
+
+Use `!` before the colon for breaking changes, and keep scopes lowercase (for
+example, `fix(sqlite): enforce foreign key check`). Examples:
 
 ```text
 docs: explain database architecture
 fix: preserve Arabic text during PostgreSQL import
+feat!: rename ayahs.hizb_id to ayahs.rub_id
 ```
+
+Use the same concise, imperative Conventional Commit style for commit messages
+as well.
 
 Push the branch to your fork and open a pull request against
 `gaitco/quran-database:main`. The pull request should include:

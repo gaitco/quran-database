@@ -332,10 +332,11 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v
 ```
 
 CI checks Python formatting and linting with `ruff`, validates Docker Compose
-and shell scripts, lints the Markdown, runs the unit suite on Python 3.10 and
-3.14, verifies the PostgreSQL schema reference and converter end-to-end against
-PostgreSQL 16, tests both archives, verifies the Arabic text against the
-manifest, and fails if the generated schema references are out of date.
+and shell scripts, lints the Markdown, enforces Conventional Commit pull
+request titles, runs the unit suite on Python 3.10 and 3.14, verifies the
+PostgreSQL schema reference and converter end-to-end against PostgreSQL 16,
+tests both archives, verifies the Arabic text against the manifest, and fails
+if the generated schema references are out of date.
 
 Converter notes worth knowing before changing one:
 
