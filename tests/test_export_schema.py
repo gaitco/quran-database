@@ -8,7 +8,13 @@ from tests import load_script
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED_TABLES = {
-    "surahs", "ayahs", "editions", "ayah_edition", "juzs", "hizbs", "pages"
+    "surahs",
+    "ayahs",
+    "editions",
+    "ayah_edition",
+    "juzs",
+    "hizbs",
+    "pages",
 }
 MYSQL_SOURCE_TABLES = EXPECTED_TABLES - {"pages"}
 EXPECTED_VIEWS = {"surah_stats", "ayah_with_translation"}
@@ -44,14 +50,15 @@ class GeneratedSqliteSchemaTests(unittest.TestCase):
 
     def test_quarter_column_is_named_rub_id(self) -> None:
         columns = {
-            row[1]
-            for row in self.db.execute("PRAGMA table_info(ayahs)").fetchall()
+            row[1] for row in self.db.execute("PRAGMA table_info(ayahs)").fetchall()
         }
         self.assertIn("rub_id", columns)
         self.assertNotIn("hizb_id", columns)
 
     def test_rub_id_rejects_values_outside_the_quarter_range(self) -> None:
-        self.db.execute("INSERT INTO surahs VALUES (1,1,'a','a','a','Meccan',NULL,NULL)")
+        self.db.execute(
+            "INSERT INTO surahs VALUES (1,1,'a','a','a','Meccan',NULL,NULL)"
+        )
         row = "INSERT INTO ayahs VALUES (?,1,'t',1,1,1,?,1,0,NULL,NULL)"
         self.db.execute(row, (1, 240))  # the highest legal quarter
         for bad in (0, 241):
@@ -59,7 +66,9 @@ class GeneratedSqliteSchemaTests(unittest.TestCase):
                 self.db.execute(row, (bad + 100, bad))
 
     def test_pages_table_maps_ayah_ranges_within_the_mushaf_domain(self) -> None:
-        self.db.execute("INSERT INTO surahs VALUES (1,1,'a','a','a','Meccan',NULL,NULL)")
+        self.db.execute(
+            "INSERT INTO surahs VALUES (1,1,'a','a','a','Meccan',NULL,NULL)"
+        )
         ayah = "INSERT INTO ayahs VALUES (?,1,'t',1,1,1,1,1,0,NULL,NULL)"
         self.db.executemany(ayah, [(1,), (2,)])
         self.db.execute("INSERT INTO pages VALUES (1,1,1,2)")

@@ -14,9 +14,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Check Python formatting
+        run: uvx ruff==0.15.11 format --check .
+
+      - name: Check Python linting
+        run: uvx ruff==0.15.11 check --no-fix .
+
+      - name: Validate Docker Compose and shell scripts
+        run: |
+          docker compose config --quiet
+          bash -n docker/mysql/install.sh docker/postgres/install.sh docker/sqlite/install.sh
+
   markdown:
     name: Markdown
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -29,6 +54,7 @@ jobs:
   python:
     name: Python ${{ matrix.python-version }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -45,14 +71,122 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Compile Python sources
-        run: python -m compileall -q convert_to_sqlite.py convert_to_postgres.py scripts/checksum_text.py scripts/export_schema.py scripts/export_rukus.py
+        run: python -m compileall -q convert_to_sqlite.py convert_to_postgres.py scripts tests
 
       - name: Run tests
         run: python -m unittest discover -s tests -v
 
+  postgres:
+    name: PostgreSQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16-bookworm
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: quran_ci_password
+          POSTGRES_DB: quran
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d quran"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: quran_ci_password
+      PGDATABASE: quran
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+
+      - name: Install PostgreSQL driver
+        run: python -m pip install --no-cache-dir psycopg2-binary
+
+      - name: Verify generated PostgreSQL schema reference
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import psycopg2
+
+          conn = psycopg2.connect(
+              host=os.environ["PGHOST"],
+              port=os.environ["PGPORT"],
+              user=os.environ["PGUSER"],
+              password=os.environ["PGPASSWORD"],
+              dbname=os.environ["PGDATABASE"],
+          )
+          try:
+              with conn.cursor() as cur:
+                  cur.execute(Path("schema/postgres/schema.sql").read_text(encoding="utf-8"))
+              conn.rollback()
+          finally:
+              conn.close()
+          PY
+
+      - name: Verify PostgreSQL converter end-to-end with fixtures
+        run: |
+          python3 - <<'PY'
+          import os
+          import shutil
+          from pathlib import Path
+          import psycopg2
+          import convert_to_postgres
+
+          fixtures = [
+              ("tests/fixtures/out_of_order.sql", "Al-Faatiha", "Test"),
+              ("tests/fixtures/reordered_columns.sql", "Al-Fatiha", "Saheeh International"),
+          ]
+          try:
+              for fixture_path, expected_name_en, expected_edition in fixtures:
+                  shutil.copyfile(fixture_path, "quran.sql")
+                  convert_to_postgres.convert()
+
+                  conn = psycopg2.connect(
+                      host=os.environ["PGHOST"],
+                      port=os.environ["PGPORT"],
+                      user=os.environ["PGUSER"],
+                      password=os.environ["PGPASSWORD"],
+                      dbname=os.environ["PGDATABASE"],
+                  )
+                  try:
+                      with conn.cursor() as cur:
+                          cur.execute("SELECT name_ar, name_en FROM surahs WHERE id = 1")
+                          assert cur.fetchone() == ("الفاتحة", expected_name_en)
+                          cur.execute("SELECT rub_id, text FROM ayahs WHERE id = 1")
+                          assert cur.fetchone() == (1, "بِسْمِ ٱللَّهِ")
+                          cur.execute("SELECT english_name FROM editions WHERE id = 1")
+                          assert cur.fetchone() == (expected_edition,)
+                          cur.execute("SELECT COUNT(*) FROM juzs")
+                          assert cur.fetchone() == (30,)
+                          cur.execute("SELECT COUNT(*) FROM hizbs")
+                          assert cur.fetchone() == (60,)
+                          cur.execute("SELECT COUNT(*) FROM pages")
+                          assert cur.fetchone() == (1,)
+                          cur.execute("SELECT COUNT(*) FROM surah_stats")
+                          assert cur.fetchone() == (1,)
+                          cur.execute("SELECT COUNT(*) FROM ayah_with_translation")
+                          assert cur.fetchone() == (1,)
+                  finally:
+                      conn.close()
+          finally:
+              Path("quran.sql").unlink(missing_ok=True)
+          PY
+
   archives:
     name: Data archives
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

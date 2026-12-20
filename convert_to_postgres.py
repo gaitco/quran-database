@@ -238,7 +238,7 @@ def stream_inserts(filepath: str) -> Iterator[InsertBatch]:
         r"INSERT INTO `([^`]+)` \((.*?)\) VALUES", re.IGNORECASE
     )
 
-    with open(filepath, "r", encoding="utf-8-sig") as f:
+    with open(filepath, encoding="utf-8-sig") as f:
         for line in f:
             line = line.rstrip("\n")
 
@@ -251,7 +251,8 @@ def stream_inserts(filepath: str) -> Iterator[InsertBatch]:
                     if value.startswith("("):
                         row = parse_insert_row(value, current_columns)
                         current_rows.append(row)
-                    assert current_table is not None
+                    if current_table is None:
+                        raise RuntimeError("INSERT ended without an active table")
                     yield (current_table, current_columns, current_rows)
                     current_rows = []
                     in_insert = False
@@ -286,7 +287,8 @@ def stream_inserts(filepath: str) -> Iterator[InsertBatch]:
                     if after_values.endswith(");"):
                         row = parse_insert_row(after_values, current_columns)
                         current_rows.append(row)
-                        assert current_table is not None
+                        if current_table is None:
+                            raise RuntimeError("INSERT ended without an active table")
                         yield (current_table, current_columns, current_rows)
                         current_rows = []
                         in_insert = False
@@ -301,7 +303,8 @@ def stream_inserts(filepath: str) -> Iterator[InsertBatch]:
 
     # Yield any remaining
     if in_insert and current_rows:
-        assert current_table is not None
+        if current_table is None:
+            raise RuntimeError("trailing INSERT rows without an active table")
         yield (current_table, current_columns, current_rows)
 
 
@@ -422,7 +425,8 @@ def populate_pages(db: Connection) -> None:
         """)
         cur.execute("SELECT COUNT(*) FROM ayahs")
         ayah_count: tuple[int] | None = cur.fetchone()
-        assert ayah_count is not None
+        if ayah_count is None:
+            raise RuntimeError("COUNT(*) query returned no rows")
         if ayah_count != (6236,):
             return
 
@@ -507,14 +511,12 @@ def convert() -> None:
             table_counts: dict[str, int] = {t: 0 for t in TABLE_ORDER}
 
             print(f"Reading {source}...")
-            for table, columns, rows in stream_inserts_in_dependency_order(
-                str(source)
-            ):
+            for table, columns, rows in stream_inserts_in_dependency_order(str(source)):
                 if rows:
                     target: list[str] = target_columns(table, columns)
                     placeholders: str = ",".join(["%s"] * len(target))
                     insert_sql: str = (
-                        f"INSERT INTO {table} ({','.join(target)}) "
+                        f"INSERT INTO {table} ({','.join(target)}) "  # noqa: S608
                         f"VALUES ({placeholders})"
                     )
 
@@ -554,26 +556,31 @@ def convert() -> None:
                 f"{PG_CONFIG['host']}:{PG_CONFIG['port']}"
             )
             for table in TABLE_ORDER:
-                cur.execute(f"SELECT COUNT(*) FROM {table}")
+                cur.execute(f"SELECT COUNT(*) FROM {table}")  # noqa: S608
                 result: tuple[int] | None = cur.fetchone()
-                assert result is not None
+                if result is None:
+                    raise RuntimeError(f"COUNT(*) query failed for {table}")
                 print(f"  {table}: {result[0]} rows")
 
             cur.execute("SELECT COUNT(*) FROM ayahs WHERE sajda = 1")
             sajdah_result: tuple[int] | None = cur.fetchone()
-            assert sajdah_result is not None
+            if sajdah_result is None:
+                raise RuntimeError("COUNT(*) query failed for sajda ayahs")
 
             cur.execute("SELECT COUNT(*) FROM juzs")
             juz_result: tuple[int] | None = cur.fetchone()
-            assert juz_result is not None
+            if juz_result is None:
+                raise RuntimeError("COUNT(*) query failed for juzs")
 
             cur.execute("SELECT COUNT(*) FROM hizbs")
             hizb_result: tuple[int] | None = cur.fetchone()
-            assert hizb_result is not None
+            if hizb_result is None:
+                raise RuntimeError("COUNT(*) query failed for hizbs")
 
             cur.execute("SELECT COUNT(*) FROM pages")
             page_result: tuple[int] | None = cur.fetchone()
-            assert page_result is not None
+            if page_result is None:
+                raise RuntimeError("COUNT(*) query failed for pages")
 
             print(
                 f"  Sajdah ayahs: {sajdah_result[0]}, "

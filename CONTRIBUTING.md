@@ -14,7 +14,8 @@ spent on an implementation.
 - `convert_to_sqlite.py` and `convert_to_postgres.py` stream an extracted
   root-level `quran.sql` into their target databases.
 - `quran.db.gz` is the distributed compressed SQLite database.
-- `schema/` is reserved for readable, database-specific schema references.
+- `schema/` holds generated, database-specific schema references (regenerated
+  via `just schema`).
 - [`docs/architecture.md`](docs/architecture.md) describes the data flow,
   domain model, and known constraints.
 
@@ -74,17 +75,28 @@ Use relative links so documentation works both on GitHub and in a local clone.
 
 ## Verify the change
 
-Run the checks that are relevant to the files you changed. Every change should
-pass:
+Install the repository's commit hooks once (works with either
+[`prek`](https://prek.j178.dev/) or [`pre-commit`](https://pre-commit.com/)) so
+formatting, linting, file hygiene, schema freshness, and unit tests run
+automatically before each commit:
+
+```bash
+just hooks-install
+```
+
+You can also run the full local check suite directly:
 
 ```bash
 git diff --check
+just lint
+just check
 ```
 
-For Python changes, also run at minimum:
+Without `just`, run:
 
 ```bash
-python3 -m py_compile convert_to_sqlite.py convert_to_postgres.py
+python3 -B -m compileall -q convert_to_sqlite.py convert_to_postgres.py scripts tests
+python3 -B -m unittest discover -s tests -v
 ```
 
 For converter, schema, or data changes, also perform a clean end-to-end import
@@ -102,13 +114,39 @@ static or partial check is an end-to-end verification.
 
 ## Commit and open a pull request
 
-Use a concise, imperative commit subject. Conventional Commit prefixes are
-preferred, for example:
+Pull request titles **must** follow the
+[Conventional Commits](https://www.conventionalcommits.org/) format and are
+enforced by CI:
+
+```text
+<type>[optional (scope)][!]: <concise imperative description>
+```
+
+Accepted types:
+
+- `feat` — new feature, table, or dataset capability
+- `fix` — bug fix or sourced data correction
+- `docs` — documentation changes
+- `test` — adding or updating tests
+- `refactor` — code restructuring without behavior change
+- `perf` — performance improvements
+- `style` — formatting or lint-only changes
+- `build` — build, packaging, or Docker changes
+- `ci` — CI workflow or hook configuration changes
+- `chore` — maintenance tasks
+- `revert` — reverting a previous change
+
+Use `!` before the colon for breaking changes, and keep scopes lowercase (for
+example, `fix(sqlite): enforce foreign key check`). Examples:
 
 ```text
 docs: explain database architecture
 fix: preserve Arabic text during PostgreSQL import
+feat!: rename ayahs.hizb_id to ayahs.rub_id
 ```
+
+Use the same concise, imperative Conventional Commit style for commit messages
+as well.
 
 Push the branch to your fork and open a pull request against
 `gaitco/quran-database:main`. The pull request should include:
