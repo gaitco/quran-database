@@ -1,3 +1,4 @@
+<!-- markdownlint-disable-next-line MD033 MD041 -->
 <p align="center"><img src="art/banner.png" alt="Quran Database — A complete, structured Quran database — verses, translations and metadata, free to use." width="100%"></p>
 
 # Quran Database
