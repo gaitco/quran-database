@@ -1,0 +1,42 @@
+exclude: '^tests/fixtures/'
+
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.15.11
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-yaml
+      - id: check-json
+      - id: check-toml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        exclude: '^(data/quran\.sql\.zip|quran\.db\.gz|manifest/quran-arabic\.manifest\.json)$'
+
+  - repo: local
+    hooks:
+      - id: shell-syntax
+        name: shell syntax check
+        entry: bash -n
+        language: system
+        files: '^docker/.+\.sh$'
+        types: [shell]
+      - id: schema-freshness
+        name: schema references up to date
+        entry: bash -c 'python3 scripts/export_schema.py && git diff --exit-code -- schema/'
+        language: system
+        files: '^(convert_to_(sqlite|postgres)\.py|scripts/export_schema\.py|schema/.+\.sql)$'
+        pass_filenames: false
+      - id: unit-tests
+        name: unit tests
+        entry: python3 -B -m unittest discover -s tests
+        language: system
+        types: [python]
+        pass_filenames: false

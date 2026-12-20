@@ -14,7 +14,8 @@ spent on an implementation.
 - `convert_to_sqlite.py` and `convert_to_postgres.py` stream an extracted
   root-level `quran.sql` into their target databases.
 - `quran.db.gz` is the distributed compressed SQLite database.
-- `schema/` is reserved for readable, database-specific schema references.
+- `schema/` holds generated, database-specific schema references (regenerated
+  via `just schema`).
 - [`docs/architecture.md`](docs/architecture.md) describes the data flow,
   domain model, and known constraints.
 
@@ -74,17 +75,28 @@ Use relative links so documentation works both on GitHub and in a local clone.
 
 ## Verify the change
 
-Run the checks that are relevant to the files you changed. Every change should
-pass:
+Install the repository's commit hooks once (works with either
+[`prek`](https://prek.j178.dev/) or [`pre-commit`](https://pre-commit.com/)) so
+formatting, linting, file hygiene, schema freshness, and unit tests run
+automatically before each commit:
+
+```bash
+just hooks-install
+```
+
+You can also run the full local check suite directly:
 
 ```bash
 git diff --check
+just lint
+just check
 ```
 
-For Python changes, also run at minimum:
+Without `just`, run:
 
 ```bash
-python3 -m py_compile convert_to_sqlite.py convert_to_postgres.py
+python3 -B -m compileall -q convert_to_sqlite.py convert_to_postgres.py scripts tests
+python3 -B -m unittest discover -s tests -v
 ```
 
 For converter, schema, or data changes, also perform a clean end-to-end import

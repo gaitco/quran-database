@@ -318,9 +318,11 @@ just docker-down    # stop services, retaining their volumes
 ## Development
 
 ```bash
-just check    # compile both converters and run the test suite
-just verify   # check the Arabic text against the SHA-256 manifest
-just schema   # regenerate schema/<database>/schema.sql
+just hooks-install  # install local prek / pre-commit git hooks
+just lint           # check Python formatting and linting with ruff
+just check          # validate archives, compile Python, check schemas, and run tests
+just verify         # check the Arabic text against the SHA-256 manifest
+just schema         # regenerate schema/<database>/schema.sql
 ```
 
 Or without `just`:
@@ -329,9 +331,11 @@ Or without `just`:
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v
 ```
 
-CI runs the suite on Python 3.10 and 3.14, lints the Markdown, tests both
-archives, verifies the Arabic text against the manifest, and fails if the
-generated schema references are out of date.
+CI checks Python formatting and linting with `ruff`, validates Docker Compose
+and shell scripts, lints the Markdown, runs the unit suite on Python 3.10 and
+3.14, verifies the PostgreSQL schema reference and converter end-to-end against
+PostgreSQL 16, tests both archives, verifies the Arabic text against the
+manifest, and fails if the generated schema references are out of date.
 
 Converter notes worth knowing before changing one:
 

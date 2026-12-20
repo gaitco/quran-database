@@ -2,6 +2,10 @@
 .github
 .agents
 .project
+.mypy_cache/
+.ruff_cache/
+.pre-commit-config.yaml
+pyproject.toml
 __pycache__/
 *.py[cod]
 docs/
